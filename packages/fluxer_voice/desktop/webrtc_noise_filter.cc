@@ -16,7 +16,16 @@ class NoiseFilterProcessor
 
   void Process(int num_bands, int num_frames, int buffer_size,
                float* buffer) override {
-    if (num_frames > 0 && buffer_size >= num_frames) {
+    // libwebrtc's CustomProcessing adapter passes `buffer` as channel 0 of the
+    // 10 ms AudioBuffer, so it holds exactly `num_frames` samples (480 at
+    // 48 kHz). `buffer_size` is a different quantity:
+    // `webrtc::kNsFrameSize * num_bands` (160 at 48 kHz), not the buffer
+    // length. Comparing them silently disabled the filter at 32 kHz and
+    // 48 kHz, leaving the microphone unprocessed whenever the default
+    // `rnnoise` backend was selected.
+    (void)num_bands;
+    (void)buffer_size;
+    if (num_frames > 0) {
       fnf_process(buffer, static_cast<size_t>(num_frames));
     }
   }
